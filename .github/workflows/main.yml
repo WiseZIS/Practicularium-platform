@@ -1,0 +1,49 @@
+name: PRACTICULARIUM Safe CI
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  project-check:
+    name: JavaScript Syntax Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check package.json
+        run: node -e "require('./package.json'); console.log('package.json OK')"
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -e
+
+          find . \
+            -type f \
+            -name '*.js' \
+            -not -path './.git/*' \
+            -not -path './node_modules/*' \
+            -not -path './.netlify/*' \
+            -not -path '*/node_modules/*' \
+            -not -path '*/.netlify/*' \
+            -not -path './tests/*' \
+            -print0 |
+          while IFS= read -r -d '' file; do
+            echo "Checking: $file"
+            node --check "$file"
+          done
+
+          echo "JavaScript syntax checks completed."
